@@ -22,6 +22,7 @@ const hasLocal = args.includes('--local') || args.includes('-l');
 const hasOpencode = args.includes('--opencode');
 const hasClaude = args.includes('--claude');
 const hasGemini = args.includes('--gemini');
+const hasCursor = args.includes('--cursor');
 const hasBoth = args.includes('--both'); // Legacy flag, keeps working
 const hasAll = args.includes('--all');
 const hasUninstall = args.includes('--uninstall') || args.includes('-u');
@@ -29,19 +30,21 @@ const hasUninstall = args.includes('--uninstall') || args.includes('-u');
 // Runtime selection - can be set by flags or interactive prompt
 let selectedRuntimes = [];
 if (hasAll) {
-  selectedRuntimes = ['claude', 'opencode', 'gemini'];
+  selectedRuntimes = ['claude', 'opencode', 'gemini', 'cursor'];
 } else if (hasBoth) {
   selectedRuntimes = ['claude', 'opencode'];
 } else {
   if (hasOpencode) selectedRuntimes.push('opencode');
   if (hasClaude) selectedRuntimes.push('claude');
   if (hasGemini) selectedRuntimes.push('gemini');
+  if (hasCursor) selectedRuntimes.push('cursor');
 }
 
 // Helper to get directory name for a runtime (used for local/project installs)
 function getDirName(runtime) {
   if (runtime === 'opencode') return '.opencode';
   if (runtime === 'gemini') return '.gemini';
+  if (runtime === 'cursor') return '.cursor';
   return '.claude';
 }
 
@@ -72,7 +75,7 @@ function getOpencodeGlobalDir() {
 
 /**
  * Get the global config directory for a runtime
- * @param {string} runtime - 'claude', 'opencode', or 'gemini'
+ * @param {string} runtime - 'claude', 'opencode', 'gemini', or 'cursor'
  * @param {string|null} explicitDir - Explicit directory from --config-dir flag
  */
 function getGlobalDir(runtime, explicitDir = null) {
@@ -95,6 +98,17 @@ function getGlobalDir(runtime, explicitDir = null) {
     return path.join(os.homedir(), '.gemini');
   }
   
+  if (runtime === 'cursor') {
+    // Cursor: --config-dir > CURSOR_CONFIG_DIR > ~/.cursor
+    if (explicitDir) {
+      return expandTilde(explicitDir);
+    }
+    if (process.env.CURSOR_CONFIG_DIR) {
+      return expandTilde(process.env.CURSOR_CONFIG_DIR);
+    }
+    return path.join(os.homedir(), '.cursor');
+  }
+  
   // Claude Code: --config-dir > CLAUDE_CONFIG_DIR > ~/.claude
   if (explicitDir) {
     return expandTilde(explicitDir);
@@ -115,7 +129,7 @@ const banner = '\n' +
   '\n' +
   '  Get Shit Done ' + dim + 'v' + pkg.version + reset + '\n' +
   '  A meta-prompting, context engineering and spec-driven\n' +
-  '  development system for Claude Code, OpenCode, and Gemini by TÂCHES.\n';
+  '  development system for Claude Code, OpenCode, Gemini, and Cursor by TÂCHES.\n';
 
 // Parse --config-dir argument
 function parseConfigDirArg() {
@@ -149,7 +163,7 @@ console.log(banner);
 
 // Show help if requested
 if (hasHelp) {
-  console.log(`  ${yellow}Usage:${reset} npx get-shit-done-cc [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-g, --global${reset}              Install globally (to config directory)\n    ${cyan}-l, --local${reset}               Install locally (to current directory)\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall GSD (remove all GSD files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime and location)${reset}\n    npx get-shit-done-cc\n\n    ${dim}# Install for Claude Code globally${reset}\n    npx get-shit-done-cc --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx get-shit-done-cc --gemini --global\n\n    ${dim}# Install for all runtimes globally${reset}\n    npx get-shit-done-cc --all --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx get-shit-done-cc --claude --global --config-dir ~/.claude-bc\n\n    ${dim}# Install to current project only${reset}\n    npx get-shit-done-cc --claude --local\n\n    ${dim}# Uninstall GSD from Claude Code globally${reset}\n    npx get-shit-done-cc --claude --global --uninstall\n\n  ${yellow}Notes:${reset}\n    The --config-dir option is useful when you have multiple configurations.\n    It takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR environment variables.\n`);
+  console.log(`  ${yellow}Usage:${reset} npx get-shit-done-cc [options]\n\n  ${yellow}Options:${reset}\n    ${cyan}-g, --global${reset}              Install globally (to config directory)\n    ${cyan}-l, --local${reset}               Install locally (to current directory)\n    ${cyan}--claude${reset}                  Install for Claude Code only\n    ${cyan}--opencode${reset}                Install for OpenCode only\n    ${cyan}--gemini${reset}                  Install for Gemini only\n    ${cyan}--cursor${reset}                  Install for Cursor only\n    ${cyan}--all${reset}                     Install for all runtimes\n    ${cyan}-u, --uninstall${reset}           Uninstall GSD (remove all GSD files)\n    ${cyan}-c, --config-dir <path>${reset}   Specify custom config directory\n    ${cyan}-h, --help${reset}                Show this help message\n    ${cyan}--force-statusline${reset}        Replace existing statusline config\n\n  ${yellow}Examples:${reset}\n    ${dim}# Interactive install (prompts for runtime and location)${reset}\n    npx get-shit-done-cc\n\n    ${dim}# Install for Claude Code globally${reset}\n    npx get-shit-done-cc --claude --global\n\n    ${dim}# Install for Gemini globally${reset}\n    npx get-shit-done-cc --gemini --global\n\n    ${dim}# Install for Cursor globally${reset}\n    npx get-shit-done-cc --cursor --global\n\n    ${dim}# Install for all runtimes globally${reset}\n    npx get-shit-done-cc --all --global\n\n    ${dim}# Install to custom config directory${reset}\n    npx get-shit-done-cc --claude --global --config-dir ~/.claude-bc\n\n    ${dim}# Install to current project only${reset}\n    npx get-shit-done-cc --claude --local\n\n    ${dim}# Uninstall GSD from Claude Code globally${reset}\n    npx get-shit-done-cc --claude --global --uninstall\n\n  ${yellow}Notes:${reset}\n    The --config-dir option is useful when you have multiple configurations.\n    It takes priority over CLAUDE_CONFIG_DIR / GEMINI_CONFIG_DIR / CURSOR_CONFIG_DIR environment variables.\n`);
   process.exit(0);
 }
 
@@ -387,15 +401,97 @@ function convertClaudeToGeminiToml(content) {
 }
 
 /**
- * Copy commands to a flat structure for OpenCode
+ * Convert Claude Code frontmatter to Cursor format
+ * - Strips 'allowed-tools:', 'tools:', 'color:' (Cursor doesn't use these in commands)
+ * - Keeps 'name:' and 'description:'
+ * - Replaces path references and command syntax
+ * @param {string} content - Markdown file content with YAML frontmatter
+ * @returns {string} - Content with converted frontmatter
+ */
+function convertClaudeToCursorFormat(content) {
+  let convertedContent = content;
+  
+  // Replace path references: ~/.claude/ -> ~/.cursor/
+  convertedContent = convertedContent.replace(/~\/\.claude\//g, '~/.cursor/');
+  
+  // Replace command syntax: /gsd:command -> /gsd-command (flat command structure)
+  convertedContent = convertedContent.replace(/\/gsd:/g, '/gsd-');
+
+  // Check if content has frontmatter
+  if (!convertedContent.startsWith('---')) {
+    return convertedContent;
+  }
+
+  // Find the end of frontmatter
+  const endIndex = convertedContent.indexOf('---', 3);
+  if (endIndex === -1) {
+    return convertedContent;
+  }
+
+  const frontmatter = convertedContent.substring(3, endIndex).trim();
+  const body = convertedContent.substring(endIndex + 3);
+
+  // Parse frontmatter line by line (simple YAML parsing)
+  const lines = frontmatter.split('\n');
+  const newLines = [];
+  let inAllowedTools = false;
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+
+    // Skip allowed-tools array (Cursor doesn't restrict tools in commands)
+    if (trimmed.startsWith('allowed-tools:')) {
+      inAllowedTools = true;
+      continue;
+    }
+
+    // Skip inline tools: field (Cursor doesn't use this)
+    if (trimmed.startsWith('tools:')) {
+      continue;
+    }
+
+    // Skip color: field (Cursor doesn't support this in commands)
+    if (trimmed.startsWith('color:')) {
+      continue;
+    }
+
+    // Skip allowed-tools items
+    if (inAllowedTools) {
+      if (trimmed.startsWith('- ')) {
+        continue;
+      } else if (trimmed && !trimmed.startsWith('-')) {
+        // End of array, new field started
+        inAllowedTools = false;
+      }
+    }
+
+    // Keep name: and description: and other fields
+    if (!inAllowedTools) {
+      newLines.push(line);
+    }
+  }
+
+  // Rebuild frontmatter
+  const newFrontmatter = newLines.join('\n').trim();
+  if (newFrontmatter) {
+    return `---\n${newFrontmatter}\n---${body}`;
+  } else {
+    // No frontmatter fields left, return just body
+    return body.trim();
+  }
+}
+
+/**
+ * Copy commands to a flat structure for OpenCode or Cursor
  * OpenCode expects: command/gsd-help.md (invoked as /gsd-help)
+ * Cursor expects: commands/gsd-help.md (invoked as /gsd-help)
  * Source structure: commands/gsd/help.md
  * 
  * @param {string} srcDir - Source directory (e.g., commands/gsd/)
- * @param {string} destDir - Destination directory (e.g., command/)
+ * @param {string} destDir - Destination directory (e.g., command/ or commands/)
  * @param {string} prefix - Prefix for filenames (e.g., 'gsd')
  * @param {string} pathPrefix - Path prefix for file references
- * @param {string} runtime - Target runtime ('claude' or 'opencode')
+ * @param {string} runtime - Target runtime ('opencode' or 'cursor')
  */
 function copyFlattenedCommands(srcDir, destDir, prefix, pathPrefix, runtime) {
   if (!fs.existsSync(srcDir)) {
@@ -433,7 +529,13 @@ function copyFlattenedCommands(srcDir, destDir, prefix, pathPrefix, runtime) {
       const opencodeDirRegex = /~\/\.opencode\//g;
       content = content.replace(claudeDirRegex, pathPrefix);
       content = content.replace(opencodeDirRegex, pathPrefix);
-      content = convertClaudeToOpencodeFrontmatter(content);
+      
+      // Apply runtime-specific frontmatter conversion
+      if (runtime === 'cursor') {
+        content = convertClaudeToCursorFormat(content);
+      } else {
+        content = convertClaudeToOpencodeFrontmatter(content);
+      }
 
       fs.writeFileSync(destPath, content);
     }
@@ -446,10 +548,11 @@ function copyFlattenedCommands(srcDir, destDir, prefix, pathPrefix, runtime) {
  * @param {string} srcDir - Source directory
  * @param {string} destDir - Destination directory
  * @param {string} pathPrefix - Path prefix for file references
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'cursor')
  */
 function copyWithPathReplacement(srcDir, destDir, pathPrefix, runtime) {
   const isOpencode = runtime === 'opencode';
+  const isCursor = runtime === 'cursor';
   const dirName = getDirName(runtime);
 
   // Clean install: remove existing destination to prevent orphaned files
@@ -472,9 +575,12 @@ function copyWithPathReplacement(srcDir, destDir, pathPrefix, runtime) {
       const claudeDirRegex = /~\/\.claude\//g;
       content = content.replace(claudeDirRegex, pathPrefix);
       
-      // Convert frontmatter for opencode compatibility
+      // Convert frontmatter for runtime compatibility
       if (isOpencode) {
         content = convertClaudeToOpencodeFrontmatter(content);
+        fs.writeFileSync(destPath, content);
+      } else if (isCursor) {
+        content = convertClaudeToCursorFormat(content);
         fs.writeFileSync(destPath, content);
       } else if (runtime === 'gemini') {
         // Convert to TOML for Gemini
@@ -558,10 +664,11 @@ function cleanupOrphanedHooks(settings) {
  * Uninstall GSD from the specified directory for a specific runtime
  * Removes only GSD-specific files/directories, preserves user content
  * @param {boolean} isGlobal - Whether to uninstall from global or local
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'cursor')
  */
 function uninstall(isGlobal, runtime = 'claude') {
   const isOpencode = runtime === 'opencode';
+  const isCursor = runtime === 'cursor';
   const dirName = getDirName(runtime);
 
   // Get the target directory based on runtime and install type
@@ -576,6 +683,7 @@ function uninstall(isGlobal, runtime = 'claude') {
   let runtimeLabel = 'Claude Code';
   if (runtime === 'opencode') runtimeLabel = 'OpenCode';
   if (runtime === 'gemini') runtimeLabel = 'Gemini';
+  if (runtime === 'cursor') runtimeLabel = 'Cursor';
 
   console.log(`  Uninstalling GSD from ${cyan}${runtimeLabel}${reset} at ${cyan}${locationLabel}${reset}\n`);
 
@@ -601,6 +709,23 @@ function uninstall(isGlobal, runtime = 'claude') {
         }
       }
       console.log(`  ${green}✓${reset} Removed GSD commands from command/`);
+    }
+  } else if (isCursor) {
+    // Cursor: remove commands/gsd-*.md files (flat structure in commands/)
+    const commandsDir = path.join(targetDir, 'commands');
+    if (fs.existsSync(commandsDir)) {
+      const files = fs.readdirSync(commandsDir);
+      let cmdCount = 0;
+      for (const file of files) {
+        if (file.startsWith('gsd-') && file.endsWith('.md')) {
+          fs.unlinkSync(path.join(commandsDir, file));
+          cmdCount++;
+        }
+      }
+      if (cmdCount > 0) {
+        removedCount++;
+        console.log(`  ${green}✓${reset} Removed ${cmdCount} GSD commands from commands/`);
+      }
     }
   } else {
     // Claude Code & Gemini: remove commands/gsd/ directory
@@ -744,6 +869,44 @@ function uninstall(isGlobal, runtime = 'claude') {
     }
   }
 
+  // 7. For Cursor, clean up hooks.json
+  if (isCursor) {
+    const hooksJsonPath = path.join(targetDir, 'hooks.json');
+    if (fs.existsSync(hooksJsonPath)) {
+      try {
+        const hooksConfig = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+        let modified = false;
+
+        // Remove GSD hooks from stop array
+        if (hooksConfig.hooks && hooksConfig.hooks.stop && Array.isArray(hooksConfig.hooks.stop)) {
+          const before = hooksConfig.hooks.stop.length;
+          hooksConfig.hooks.stop = hooksConfig.hooks.stop.filter(entry =>
+            !(entry.command && entry.command.includes('gsd-check-update'))
+          );
+          if (hooksConfig.hooks.stop.length < before) {
+            modified = true;
+          }
+          // Clean up empty array
+          if (hooksConfig.hooks.stop.length === 0) {
+            delete hooksConfig.hooks.stop;
+          }
+          // Clean up empty hooks object
+          if (Object.keys(hooksConfig.hooks).length === 0) {
+            delete hooksConfig.hooks;
+          }
+        }
+
+        if (modified) {
+          fs.writeFileSync(hooksJsonPath, JSON.stringify(hooksConfig, null, 2) + '\n');
+          removedCount++;
+          console.log(`  ${green}✓${reset} Removed GSD hooks from hooks.json`);
+        }
+      } catch (e) {
+        // Ignore JSON parse errors
+      }
+    }
+  }
+
   if (removedCount === 0) {
     console.log(`  ${yellow}⚠${reset} No GSD files found to remove.`);
   }
@@ -819,6 +982,57 @@ function configureOpencodePermissions() {
 }
 
 /**
+ * Configure Cursor hooks in hooks.json
+ * Cursor uses a different hook system with hooks.json file
+ * @param {string} targetDir - The Cursor config directory
+ * @param {boolean} isGlobal - Whether this is a global install
+ */
+function configureCursorHooks(targetDir, isGlobal) {
+  const hooksJsonPath = path.join(targetDir, 'hooks.json');
+  
+  // Read existing hooks.json or create new structure
+  let hooksConfig = { version: 1, hooks: {} };
+  if (fs.existsSync(hooksJsonPath)) {
+    try {
+      hooksConfig = JSON.parse(fs.readFileSync(hooksJsonPath, 'utf8'));
+      // Ensure structure exists
+      if (!hooksConfig.hooks) {
+        hooksConfig.hooks = {};
+      }
+    } catch (e) {
+      // Invalid JSON - start fresh but warn user
+      console.log(`  ${yellow}⚠${reset} hooks.json had invalid JSON, recreating`);
+      hooksConfig = { version: 1, hooks: {} };
+    }
+  }
+
+  // Build update check command
+  const updateCheckCommand = isGlobal
+    ? buildHookCommand(targetDir, 'gsd-check-update.js')
+    : 'node .cursor/hooks/gsd-check-update.js';
+
+  // Configure 'stop' hook for update checking (runs when tasks complete)
+  if (!hooksConfig.hooks.stop) {
+    hooksConfig.hooks.stop = [];
+  }
+
+  // Check if GSD update hook already exists
+  const hasGsdHook = hooksConfig.hooks.stop.some(entry =>
+    entry.command && entry.command.includes('gsd-check-update')
+  );
+
+  if (!hasGsdHook) {
+    hooksConfig.hooks.stop.push({
+      command: updateCheckCommand
+    });
+    console.log(`  ${green}✓${reset} Configured update check hook in hooks.json`);
+  }
+
+  // Write hooks.json
+  fs.writeFileSync(hooksJsonPath, JSON.stringify(hooksConfig, null, 2) + '\n');
+}
+
+/**
  * Verify a directory exists and contains files
  */
 function verifyInstalled(dirPath, description) {
@@ -853,11 +1067,12 @@ function verifyFileInstalled(filePath, description) {
 /**
  * Install to the specified directory for a specific runtime
  * @param {boolean} isGlobal - Whether to install globally or locally
- * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini')
+ * @param {string} runtime - Target runtime ('claude', 'opencode', 'gemini', 'cursor')
  */
 function install(isGlobal, runtime = 'claude') {
   const isOpencode = runtime === 'opencode';
   const isGemini = runtime === 'gemini';
+  const isCursor = runtime === 'cursor';
   const dirName = getDirName(runtime);
   const src = path.join(__dirname, '..');
 
@@ -880,6 +1095,7 @@ function install(isGlobal, runtime = 'claude') {
   let runtimeLabel = 'Claude Code';
   if (isOpencode) runtimeLabel = 'OpenCode';
   if (isGemini) runtimeLabel = 'Gemini';
+  if (isCursor) runtimeLabel = 'Cursor';
 
   console.log(`  Installing for ${cyan}${runtimeLabel}${reset} to ${cyan}${locationLabel}${reset}\n`);
 
@@ -890,6 +1106,7 @@ function install(isGlobal, runtime = 'claude') {
   cleanupOrphanedFiles(targetDir);
 
   // OpenCode uses 'command/' (singular) with flat structure
+  // Cursor uses 'commands/' (plural) with flat structure
   // Claude Code & Gemini use 'commands/' (plural) with nested structure
   if (isOpencode) {
     // OpenCode: flat structure in command/ directory
@@ -904,6 +1121,20 @@ function install(isGlobal, runtime = 'claude') {
       console.log(`  ${green}✓${reset} Installed ${count} commands to command/`);
     } else {
       failures.push('command/gsd-*');
+    }
+  } else if (isCursor) {
+    // Cursor: flat structure in commands/ directory
+    const commandsDir = path.join(targetDir, 'commands');
+    fs.mkdirSync(commandsDir, { recursive: true });
+    
+    // Copy commands/gsd/*.md as commands/gsd-*.md (flatten structure)
+    const gsdSrc = path.join(src, 'commands', 'gsd');
+    copyFlattenedCommands(gsdSrc, commandsDir, 'gsd', pathPrefix, runtime);
+    if (verifyInstalled(commandsDir, 'commands/gsd-*')) {
+      const count = fs.readdirSync(commandsDir).filter(f => f.startsWith('gsd-')).length;
+      console.log(`  ${green}✓${reset} Installed ${count} commands to commands/`);
+    } else {
+      failures.push('commands/gsd-*');
     }
   } else {
     // Claude Code & Gemini: nested structure in commands/ directory
@@ -953,9 +1184,11 @@ function install(isGlobal, runtime = 'claude') {
         // Always replace ~/.claude/ as it is the source of truth in the repo
         const dirRegex = /~\/\.claude\//g;
         content = content.replace(dirRegex, pathPrefix);
-        // Convert frontmatter for opencode compatibility
+        // Convert frontmatter for runtime compatibility
         if (isOpencode) {
           content = convertClaudeToOpencodeFrontmatter(content);
+        } else if (isCursor) {
+          content = convertClaudeToCursorFormat(content);
         }
         fs.writeFileSync(path.join(agentsDest, entry.name), content);
       }
@@ -1015,8 +1248,9 @@ function install(isGlobal, runtime = 'claude') {
 
   // Configure statusline and hooks in settings.json
   // Gemini shares same hook system as Claude Code for now
+  // Cursor uses hooks.json instead (handled in finishInstall)
   const settingsPath = path.join(targetDir, 'settings.json');
-  const settings = cleanupOrphanedHooks(readSettings(settingsPath));
+  const settings = isCursor ? {} : cleanupOrphanedHooks(readSettings(settingsPath));
   const statuslineCommand = isGlobal
     ? buildHookCommand(targetDir, 'gsd-statusline.js')
     : 'node ' + dirName + '/hooks/gsd-statusline.js';
@@ -1024,8 +1258,9 @@ function install(isGlobal, runtime = 'claude') {
     ? buildHookCommand(targetDir, 'gsd-check-update.js')
     : 'node ' + dirName + '/hooks/gsd-check-update.js';
 
-  // Configure SessionStart hook for update checking (skip for opencode)
-  if (!isOpencode) {
+  // Configure SessionStart hook for update checking (skip for opencode and cursor)
+  // Cursor uses hooks.json with different format
+  if (!isOpencode && !isCursor) {
     if (!settings.hooks) {
       settings.hooks = {};
     }
@@ -1050,16 +1285,17 @@ function install(isGlobal, runtime = 'claude') {
     }
   }
 
-  return { settingsPath, settings, statuslineCommand, runtime };
+  return { settingsPath, settings, statuslineCommand, runtime, targetDir, isGlobal };
 }
 
 /**
  * Apply statusline config, then print completion message
  */
-function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallStatusline, runtime = 'claude') {
+function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallStatusline, runtime = 'claude', targetDir = null, isGlobal = true) {
   const isOpencode = runtime === 'opencode';
+  const isCursor = runtime === 'cursor';
 
-  if (shouldInstallStatusline && !isOpencode) {
+  if (shouldInstallStatusline && !isOpencode && !isCursor) {
     settings.statusLine = {
       type: 'command',
       command: statuslineCommand
@@ -1067,19 +1303,28 @@ function finishInstall(settingsPath, settings, statuslineCommand, shouldInstallS
     console.log(`  ${green}✓${reset} Configured statusline`);
   }
 
-  // Always write settings
-  writeSettings(settingsPath, settings);
+  // Write settings.json for Claude Code and Gemini (not Cursor or OpenCode)
+  if (!isCursor) {
+    writeSettings(settingsPath, settings);
+  }
 
   // Configure OpenCode permissions
   if (isOpencode) {
     configureOpencodePermissions();
   }
 
+  // Configure Cursor hooks.json
+  if (isCursor && targetDir) {
+    configureCursorHooks(targetDir, isGlobal);
+  }
+
   let program = 'Claude Code';
   if (runtime === 'opencode') program = 'OpenCode';
   if (runtime === 'gemini') program = 'Gemini';
+  if (runtime === 'cursor') program = 'Cursor';
 
-  const command = isOpencode ? '/gsd-help' : '/gsd:help';
+  // Cursor and OpenCode use flat command structure (/gsd-help)
+  const command = (isOpencode || isCursor) ? '/gsd-help' : '/gsd:help';
   console.log(`
   ${green}Done!${reset} Launch ${program} and run ${cyan}${command}${reset}.
 
@@ -1160,15 +1405,18 @@ function promptRuntime(callback) {
   console.log(`  ${yellow}Which runtime(s) would you like to install for?${reset}\n\n  ${cyan}1${reset}) Claude Code ${dim}(~/.claude)${reset}
   ${cyan}2${reset}) OpenCode    ${dim}(~/.config/opencode)${reset} - open source, free models
   ${cyan}3${reset}) Gemini      ${dim}(~/.gemini)${reset}
-  ${cyan}4${reset}) All
+  ${cyan}4${reset}) Cursor      ${dim}(~/.cursor)${reset}
+  ${cyan}5${reset}) All
 `);
 
   rl.question(`  Choice ${dim}[1]${reset}: `, (answer) => {
     answered = true;
     rl.close();
     const choice = answer.trim() || '1';
-    if (choice === '4') {
-      callback(['claude', 'opencode', 'gemini']);
+    if (choice === '5') {
+      callback(['claude', 'opencode', 'gemini', 'cursor']);
+    } else if (choice === '4') {
+      callback(['cursor']);
     } else if (choice === '3') {
       callback(['gemini']);
     } else if (choice === '2') {
@@ -1235,9 +1483,11 @@ function installAllRuntimes(runtimes, isGlobal, isInteractive) {
     results.push(result);
   }
 
-  // Handle statusline for Claude & Gemini (OpenCode uses themes)
+  // Handle statusline for Claude & Gemini (OpenCode and Cursor don't use statusline)
   const claudeResult = results.find(r => r.runtime === 'claude');
   const geminiResult = results.find(r => r.runtime === 'gemini');
+  const cursorResult = results.find(r => r.runtime === 'cursor');
+  const opencodeResult = results.find(r => r.runtime === 'opencode');
 
   // Logic: if both are present, ask once if interactive? Or ask for each?
   // Simpler: Ask once and apply to both if applicable.
@@ -1248,21 +1498,28 @@ function installAllRuntimes(runtimes, isGlobal, isInteractive) {
     
     handleStatusline(primaryResult.settings, isInteractive, (shouldInstallStatusline) => {
       if (claudeResult) {
-        finishInstall(claudeResult.settingsPath, claudeResult.settings, claudeResult.statuslineCommand, shouldInstallStatusline, 'claude');
+        finishInstall(claudeResult.settingsPath, claudeResult.settings, claudeResult.statuslineCommand, shouldInstallStatusline, 'claude', claudeResult.targetDir, claudeResult.isGlobal);
       }
       if (geminiResult) {
-         finishInstall(geminiResult.settingsPath, geminiResult.settings, geminiResult.statuslineCommand, shouldInstallStatusline, 'gemini');
+         finishInstall(geminiResult.settingsPath, geminiResult.settings, geminiResult.statuslineCommand, shouldInstallStatusline, 'gemini', geminiResult.targetDir, geminiResult.isGlobal);
       }
       
-      const opencodeResult = results.find(r => r.runtime === 'opencode');
       if (opencodeResult) {
-        finishInstall(opencodeResult.settingsPath, opencodeResult.settings, opencodeResult.statuslineCommand, false, 'opencode');
+        finishInstall(opencodeResult.settingsPath, opencodeResult.settings, opencodeResult.statuslineCommand, false, 'opencode', opencodeResult.targetDir, opencodeResult.isGlobal);
+      }
+      
+      if (cursorResult) {
+        finishInstall(cursorResult.settingsPath, cursorResult.settings, cursorResult.statuslineCommand, false, 'cursor', cursorResult.targetDir, cursorResult.isGlobal);
       }
     });
   } else {
-    // Only OpenCode
-    const opencodeResult = results[0];
-    finishInstall(opencodeResult.settingsPath, opencodeResult.settings, opencodeResult.statuslineCommand, false, 'opencode');
+    // Only OpenCode and/or Cursor (no statusline prompt needed)
+    if (opencodeResult) {
+      finishInstall(opencodeResult.settingsPath, opencodeResult.settings, opencodeResult.statuslineCommand, false, 'opencode', opencodeResult.targetDir, opencodeResult.isGlobal);
+    }
+    if (cursorResult) {
+      finishInstall(cursorResult.settingsPath, cursorResult.settings, cursorResult.statuslineCommand, false, 'cursor', cursorResult.targetDir, cursorResult.isGlobal);
+    }
   }
 }
 
